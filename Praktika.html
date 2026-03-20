@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Университетская система управления курсами</title>
+<style>
+body{font-family:Segoe UI,Arial;margin:0;background:#eef3f8;}
+header{background:linear-gradient(90deg,#1e3c72,#2a5298);color:white;padding:20px;text-align:center;}
+nav{background:#1f2d3d;display:flex;flex-wrap:wrap;gap:10px;padding:10px;justify-content:center;}
+nav button{background:#34495e;border:none;color:white;padding:8px 14px;border-radius:6px;cursor:pointer;}
+nav button:hover{background:#4a6fa5;}
+.container{width:92%;margin:auto;margin-top:20px;}
+.card{background:white;padding:20px;border-radius:10px;margin-bottom:20px;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-top:10px;}
+.statBox{background:#f0f6ff;padding:15px;border-radius:8px;text-align:center;font-weight:bold;}
+input,select{padding:8px;margin:5px;}
+button{padding:7px 12px;margin:4px;cursor:pointer;border-radius:6px;border:none;background:#2a5298;color:white;}
+button:hover{background:#1e3c72;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:center;}
+th{background:#2a5298;color:white;}
+.hidden{display:none;}
+footer{text-align:center;padding:15px;background:#1f2d3d;color:white;margin-top:30px;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Университетская система управления обучением</h1>
+<p>University Course Management Portal</p>
+</header>
+
+<nav id="menu" class="hidden">
+<button onclick="showPage('dashboard')">Главная</button>
+<button onclick="showPage('courses')">Курсы</button>
+<button onclick="showPage('students')">Студенты</button>
+<button onclick="showPage('teachers')">Преподаватели</button>
+<button onclick="showPage('departments')">Кафедры</button>
+<button onclick="showPage('schedule')">Расписание</button>
+<button onclick="showPage('enroll')">Запись на курсы</button>
+<button onclick="showPage('grades')">Оценки</button>
+<button onclick="showPage('assignments')">Задания</button>
+<button onclick="showPage('news')">Новости</button>
+<button onclick="logout()">Выход</button>
+</nav>
+
+<div class="container">
+
+<div id="loginPage" class="card">
+<h2>Вход в систему</h2>
+<input id="loginUser" placeholder="Логин">
+<input id="loginPass" type="password" placeholder="Пароль">
+<button onclick="login()">Войти</button>
+</div>
+
+<div id="dashboard" class="card hidden">
+<h2>Панель управления</h2>
+<div class="stats" id="stats"></div>
+</div>
+
+<div id="courses" class="card hidden">
+<h2>Курсы</h2>
+<input id="courseName" placeholder="Название">
+<input id="courseCode" placeholder="Код">
+<input id="courseCredits" placeholder="Кредиты">
+<button onclick="addCourse()">Добавить</button>
+<table id="courseTable"></table>
+</div>
+
+<div id="students" class="card hidden">
+<h2>Студенты</h2>
+<input id="studentName" placeholder="Имя">
+<input id="studentEmail" placeholder="Email">
+<input id="studentYear" placeholder="Курс обучения">
+<button onclick="addStudent()">Добавить</button>
+<input id="studentSearch" placeholder="Поиск" oninput="updateTables()">
+<table id="studentTable"></table>
+</div>
+
+<div id="teachers" class="card hidden">
+<h2>Преподаватели</h2>
+<input id="teacherName" placeholder="Имя">
+<input id="teacherEmail" placeholder="Email">
+<input id="teacherOffice" placeholder="Кабинет">
+<button onclick="addTeacher()">Добавить</button>
+<table id="teacherTable"></table>
+</div>
+
+<div id="departments" class="card hidden">
+<h2>Кафедры</h2>
+<input id="deptName" placeholder="Название кафедры">
+<input id="deptHead" placeholder="Заведующий">
+<button onclick="addDept()">Добавить</button>
+<table id="deptTable"></table>
+</div>
+
+<div id="schedule" class="card hidden">
+<h2>Расписание занятий</h2>
+<select id="schCourse"></select>
+<select id="schTeacher"></select>
+<input id="schRoom" placeholder="Аудитория">
+<input id="schTime" placeholder="Время">
+<button onclick="addSchedule()">Добавить</button>
+<table id="scheduleTable"></table>
+</div>
+
+<div id="enroll" class="card hidden">
+<h2>Запись студента на курс</h2>
+<select id="enrollStudent"></select>
+<select id="enrollCourse"></select>
+<button onclick="addEnroll()">Записать</button>
+<table id="enrollTable"></table>
+</div>
+
+<div id="grades" class="card hidden">
+<h2>Оценки студентов</h2>
+<select id="gradeStudent"></select>
+<select id="gradeCourse"></select>
+<input id="gradeValue" placeholder="Оценка">
+<button onclick="addGrade()">Добавить</button>
+<table id="gradeTable"></table>
+</div>
+
+<div id="assignments" class="card hidden">
+<h2>Домашние задания</h2>
+<select id="assCourse"></select>
+<input id="assTitle" placeholder="Название задания">
+<input id="assDate" placeholder="Срок сдачи">
+<button onclick="addAssignment()">Добавить</button>
+<table id="assTable"></table>
+</div>
+
+<div id="news" class="card hidden">
+<h2>Новости университета</h2>
+<input id="newsTitle" placeholder="Новость">
+<button onclick="addNews()">Добавить</button>
+<ul id="newsList"></ul>
+</div>
+
+</div>
+
+<footer>
+University Course Management System • Version 2.0 • 2026
+</footer>
+
+<script>
+// Данные
+let users=[{u:'admin',p:'admin'}];
+
+let courses=[
+{name:'Веб-разработка',code:'CS305',credits:'5'},
+{name:'Базы данных',code:'CS204',credits:'4'},
+{name:'Алгоритмы',code:'CS201',credits:'5'},
+{name:'ОС',code:'CS302',credits:'4'},
+{name:'ИИ',code:'CS403',credits:'5'},
+{name:'Сети',code:'CS308',credits:'4'},
+{name:'Java',code:'CS101',credits:'3'},
+{name:'Математика',code:'CS102',credits:'3'},
+{name:'Python',code:'CS103',credits:'3'},
+{name:'Кибербезопасность',code:'CS404',credits:'4'}
+];
+
+let students=[
+{name:'Иван Петров',email:'petrov@mail.com',year:'2'},
+{name:'Алия Садыкова',email:'aliya@mail.com',year:'1'},
+{name:'Мария Смирнова',email:'smirnova@mail.com',year:'3'},
+{name:'Дмитрий Кузнецов',email:'kuznetsov@mail.com',year:'2'},
+{name:'Ольга Иванова',email:'ivanova@mail.com',year:'1'},
+{name:'Алексей Федоров',email:'fedorov@mail.com',year:'4'},
+{name:'Екатерина Мизулина',email:'morozova@mail.com',year:'3'},
+{name:'Сергей Волков',email:'volkov@mail.com',year:'2'},
+{name:'Наталья Семёнова',email:'semenova@mail.com',year:'1'},
+{name:'Владимир Попов',email:'popov@mail.com',year:'4'}
+];
+
+let teachers=[
+{name:'Алексей Иванов',email:'ivanov@mail.com',office:'305'},
+{name:'Елена Кузнецова',email:'kuznetsova@mail.com',office:'210'},
+{name:'Павел Соколов',email:'sokolov@mail.com',office:'312'},
+{name:'Марина Фролова',email:'frolova@mail.com',office:'101'},
+{name:'Игорь Павлов',email:'pavlov@mail.com',office:'203'},
+{name:'Татьяна Белова',email:'belova@mail.com',office:'402'},
+{name:'Николай Зайцев',email:'zaitsev@mail.com',office:'309'},
+{name:'Светлана Никитина',email:'nikitina@mail.com',office:'407'},
+{name:'Денис Орлов',email:'orlov@mail.com',office:'210'},
+{name:'Анна Киселева',email:'kiseleva@mail.com',office:'305'}
+];
+
+let departments=[
+{name:'ИТ',head:'Иванов А.А.'},
+{name:'Математика',head:'Петров П.П.'},
+{name:'Физика',head:'Смирнов С.С.'},
+{name:'Химия',head:'Кузнецова Е.В.'},
+{name:'Биология',head:'Фролова М.М.'},
+{name:'Экономика',head:'Волков С.А.'},
+{name:'Психология',head:'Семенова Н.Н.'},
+{name:'Социология',head:'Попов В.В.'},
+{name:'История',head:'Зайцев Н.Н.'},
+{name:'Философия',head:'Киселева А.А.'}
+];
+
+let schedule=[
+{course:'Веб-разработка',teacher:'Алексей Иванов',room:'101',time:'Пн 9:00-11:00'},
+{course:'Базы данных',teacher:'Елена Кузнецова',room:'210',time:'Вт 10:00-12:00'},
+{course:'Алгоритмы',teacher:'Павел Соколов',room:'312',time:'Ср 12:00-14:00'},
+{course:'ОС',teacher:'Марина Фролова',room:'101',time:'Чт 14:00-16:00'},
+{course:'ИИ',teacher:'Игорь Павлов',room:'203',time:'Пт 9:00-11:00'},
+{course:'Сети',teacher:'Татьяна Белова',room:'402',time:'Пн 12:00-14:00'},
+{course:'Java',teacher:'Николай Зайцев',room:'309',time:'Вт 14:00-16:00'},
+{course:'Математика',teacher:'Светлана Никитина',room:'407',time:'Ср 9:00-11:00'}
+];
+
+let enrollments=[
+{student:'Иван Петров',course:'Веб-разработка'},
+{student:'Алия Садыкова',course:'Базы данных'},
+{student:'Мария Смирнова',course:'Алгоритмы'},
+{student:'Дмитрий Кузнецов',course:'ОС'},
+{student:'Ольга Иванова',course:'ИИ'}
+];
+
+let grades=[
+{student:'Иван Петров',course:'Веб-разработка',grade:'5'},
+{student:'Алия Садыкова',course:'Базы данных',grade:'4'},
+{student:'Мария Смирнова',course:'Алгоритмы',grade:'5'},
+{student:'Дмитрий Кузнецов',course:'ОС',grade:'4'},
+{student:'Ольга Иванова',course:'ИИ',grade:'5'}
+];
+
+let assignments=[
+{course:'Веб-разработка',title:'Создать сайт',date:'2026-03-20'},
+{course:'Базы данных',title:'Проект БД',date:'2026-03-22'},
+{course:'Алгоритмы',title:'Решить задачи',date:'2026-03-25'},
+{course:'ОС',title:'Лабораторная работа',date:'2026-03-27'},
+{course:'ИИ',title:'Моделирование',date:'2026-03-30'}
+];
+
+let news=[
+'День открытых дверей состоится 25 мая',
+'Начало летней сессии 1 июня',
+'Конкурс научных проектов 10 апреля',
+'Выставка студенческих работ 15 апреля'
+];
+
+// Сохранение
+function save(){
+localStorage.setItem('courses',JSON.stringify(courses));
+localStorage.setItem('students',JSON.stringify(students));
+localStorage.setItem('teachers',JSON.stringify(teachers));
+localStorage.setItem('departments',JSON.stringify(departments));
+localStorage.setItem('schedule',JSON.stringify(schedule));
+localStorage.setItem('enrollments',JSON.stringify(enrollments));
+localStorage.setItem('grades',JSON.stringify(grades));
+localStorage.setItem('assignments',JSON.stringify(assignments));
+localStorage.setItem('news',JSON.stringify(news));
+}
+
+// Вход
+function login(){
+let u=document.getElementById('loginUser').value.trim();
+let p=document.getElementById('loginPass').value.trim();
+if(users.some(x=>x.u===u && x.p===p)){
+document.getElementById('loginPage').classList.add('hidden');
+document.getElementById('menu').classList.remove('hidden');
+showPage('dashboard');
+}else alert('Неверный логин или пароль');
+}
+function logout(){location.reload();}
+
+// Показ страницы
+function showPage(id){
+document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+updateTables();
+}
+
+// Добавление
+function addCourse(){courses.push({name:courseName.value,code:courseCode.value,credits:courseCredits.value});save();updateTables();}
+function addStudent(){students.push({name:studentName.value,email:studentEmail.value,year:studentYear.value});save();updateTables();}
+function addTeacher(){teachers.push({name:teacherName.value,email:teacherEmail.value,office:teacherOffice.value});save();updateTables();}
+function addDept(){departments.push({name:deptName.value,head:deptHead.value});save();updateTables();}
+function addSchedule(){schedule.push({course:schCourse.value,teacher:schTeacher.value,room:schRoom.value,time:schTime.value});save();updateTables();}
+function addEnroll(){enrollments.push({student:enrollStudent.value,course:enrollCourse.value});save();updateTables();}
+function addGrade(){grades.push({student:gradeStudent.value,course:gradeCourse.value,grade:gradeValue.value});save();updateTables();}
+function addAssignment(){assignments.push({course:assCourse.value,title:assTitle.value,date:assDate.value});save();updateTables();}
+function addNews(){news.push(newsTitle.value);save();updateTables();}
+function del(arr,i){arr.splice(i,1);save();updateTables();}
+
+// Обновление таблиц
+function updateTables(){
+document.getElementById('stats').innerHTML=
+`<div class='statBox'>Курсы: ${courses.length}</div>
+<div class='statBox'>Студенты: ${students.length}</div>
+<div class='statBox'>Преподаватели: ${teachers.length}</div>
+<div class='statBox'>Кафедры: ${departments.length}</div>`;
+
+// Курсы
+let ct=document.getElementById('courseTable'); ct.innerHTML='<tr><th>Название</th><th>Код</th><th>Кредиты</th><th></th></tr>';courses.forEach((c,i)=>ct.innerHTML+=`<tr><td>${c.name}</td><td>${c.code}</td><td>${c.credits}</td><td><button onclick="del(courses,${i})">Удалить</button></td></tr>`);
+
+// Студенты
+let search=document.getElementById('studentSearch').value?.toLowerCase()||'';
+let stt=document.getElementById('studentTable'); stt.innerHTML='<tr><th>Имя</th><th>Email</th><th>Курс</th><th></th></tr>';
+students.filter(s=>s.name.toLowerCase().includes(search)).forEach((s,i)=>stt.innerHTML+=`<tr><td>${s.name}</td><td>${s.email}</td><td>${s.year}</td><td><button onclick="del(students,${i})">Удалить</button></td></tr>`);
+
+// Преподаватели
+let tt=document.getElementById('teacherTable'); tt.innerHTML='<tr><th>Имя</th><th>Email</th><th>Кабинет</th><th></th></tr>';teachers.forEach((t,i)=>tt.innerHTML+=`<tr><td>${t.name}</td><td>${t.email}</td><td>${t.office}</td><td><button onclick="del(teachers,${i})">Удалить</button></td></tr>`);
+
+// Кафедры
+let dt=document.getElementById('deptTable'); dt.innerHTML='<tr><th>Кафедра</th><th>Заведующий</th><th></th></tr>';departments.forEach((d,i)=>dt.innerHTML+=`<tr><td>${d.name}</td><td>${d.head}</td><td><button onclick="del(departments,${i})">Удалить</button></td></tr>`);
+
+// Расписание
+let st=document.getElementById('scheduleTable'); st.innerHTML='<tr><th>Курс</th><th>Преподаватель</th><th>Ауд.</th><th>Время</th></tr>'; schedule.forEach(s=>st.innerHTML+=`<tr><td>${s.course}</td><td>${s.teacher}</td><td>${s.room}</td><td>${s.time}</td></tr>`);
+
+// Запись на курсы
+let et=document.getElementById('enrollTable'); et.innerHTML='<tr><th>Студент</th><th>Курс</th></tr>'; enrollments.forEach(e=>et.innerHTML+=`<tr><td>${e.student}</td><td>${e.course}</td></tr>`);
+
+// Оценки
+let gt=document.getElementById('gradeTable'); gt.innerHTML='<tr><th>Студент</th><th>Курс</th><th>Оценка</th></tr>'; grades.forEach(g=>gt.innerHTML+=`<tr><td>${g.student}</td><td>${g.course}</td><td>${g.grade}</td></tr>`);
+
+// Задания
+let at=document.getElementById('assTable'); at.innerHTML='<tr><th>Курс</th><th>Название</th><th>Срок</th></tr>'; assignments.forEach(a=>at.innerHTML+=`<tr><td>${a.course}</td><td>${a.title}</td><td>${a.date}</td></tr>`);
+
+// Новости
+let nl=document.getElementById('newsList'); nl.innerHTML=''; news.forEach(n=>nl.innerHTML+=`<li>${n}</li>`);
+
+// Выпадающие списки
+['schCourse','assCourse','enrollCourse','gradeCourse'].forEach(id=>{
+let sel=document.getElementById(id); sel.innerHTML=''; courses.forEach(c=>sel.innerHTML+=`<option>${c.name}</option>`);
+});
+['schTeacher'].forEach(id=>{
+let sel=document.getElementById(id); sel.innerHTML=''; teachers.forEach(t=>sel.innerHTML+=`<option>${t.name}</option>`);
+});
+['enrollStudent','gradeStudent'].forEach(id=>{
+let sel=document.getElementById(id); sel.innerHTML=''; students.forEach(s=>sel.innerHTML+=`<option>${s.name}</option>`);
+});
+}
+updateTables();
+</script>
+</body>
+</html>
